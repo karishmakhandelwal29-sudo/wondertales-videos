@@ -1,0 +1,476 @@
+"""WonderTales Kids video engine: cairo drawing + piper narration + synth music + ffmpeg."""
+import math, os, io, wave, subprocess, random
+import numpy as np
+import cairocffi as cairo
+
+VOICE_DIR = "/home/claude/voices"
+SR = 22050
+FPS = 30
+FONT = "Poppins"
+
+# ---------------------------------------------------------------- easing / util
+def clamp(x, a=0.0, b=1.0): return max(a, min(b, x))
+def ease(x):  x = clamp(x); return x * x * (3 - 2 * x)
+def ease_out_back(x):
+    x = clamp(x); c1 = 1.70158; c3 = c1 + 1
+    return 1 + c3 * (x - 1) ** 3 + c1 * (x - 1) ** 2
+def lerp(a, b, t): return a + (b - a) * t
+def hexc(h, a=1.0):
+    h = h.lstrip('#'); return (int(h[0:2], 16) / 255, int(h[2:4], 16) / 255, int(h[4:6], 16) / 255, a)
+def appear(t, start, dur=0.5): return max(0.001, ease_out_back((t - start) / dur)) if t > start else 0.001
+
+# ---------------------------------------------------------------- primitives
+def fill(ctx, color, stroke=None, lw=0):
+    ctx.set_source_rgba(*color)
+    if stroke:
+        ctx.fill_preserve(); ctx.set_source_rgba(*stroke); ctx.set_line_width(lw); ctx.stroke()
+    else:
+        ctx.fill()
+
+OUT = hexc('3b2a4a')  # soft outline colour
+
+def circle(ctx, x, y, r, color, outline=True, lw=None):
+    ctx.new_path(); ctx.arc(x, y, r, 0, 2 * math.pi)
+    fill(ctx, color, OUT if outline else None, lw or max(2, r * 0.06))
+
+def ellipse(ctx, x, y, rx, ry, color, outline=True, rot=0, lw=None):
+    ctx.save(); ctx.translate(x, y); ctx.rotate(rot); ctx.scale(rx, ry)
+    ctx.new_path(); ctx.arc(0, 0, 1, 0, 2 * math.pi); ctx.restore()
+    fill(ctx, color, OUT if outline else None, lw or max(2, min(rx, ry) * 0.08))
+
+def rrect(ctx, x, y, w, h, r):
+    ctx.new_path()
+    ctx.arc(x + w - r, y + r, r, -math.pi / 2, 0); ctx.arc(x + w - r, y + h - r, r, 0, math.pi / 2)
+    ctx.arc(x + r, y + h - r, r, math.pi / 2, math.pi); ctx.arc(x + r, y + r, r, math.pi, 1.5 * math.pi)
+    ctx.close_path()
+
+def text(ctx, s, x, y, size, color=hexc('ffffff'), align='c', outline=hexc('3b2a4a'), ow=None, weight=cairo.FONT_WEIGHT_BOLD):
+    ctx.select_font_face(FONT, cairo.FONT_SLANT_NORMAL, weight)
+    ctx.set_font_size(size)
+    xb, yb, w, h, xa, ya = ctx.text_extents(s)
+    px = x - (w / 2 + xb if align == 'c' else (w + xb if align == 'r' else xb))
+    py = y + size * 0.35
+    ctx.new_path(); ctx.move_to(px, py); ctx.text_path(s)
+    if outline:
+        ctx.set_line_join(cairo.LINE_JOIN_ROUND)
+        ctx.set_source_rgba(*outline); ctx.set_line_width(ow or size * 0.16); ctx.stroke_preserve()
+    ctx.set_source_rgba(*color); ctx.fill()
+    return w
+
+def wrap(ctx, s, size, maxw):
+    ctx.select_font_face(FONT, cairo.FONT_SLANT_NORMAL, cairo.FONT_WEIGHT_BOLD); ctx.set_font_size(size)
+    words, lines, cur = s.split(), [], ""
+    for w in words:
+        t = (cur + " " + w).strip()
+        if ctx.text_extents(t)[2] > maxw and cur: lines.append(cur); cur = w
+        else: cur = t
+    if cur: lines.append(cur)
+    return lines
+
+def caption(ctx, W, H, s, alpha=1.0, vertical=False):
+    if not s or alpha <= 0: return
+    size = 54 if vertical else 50
+    maxw = W * (0.82 if vertical else 0.78)
+    lines = wrap(ctx, s, size, maxw)
+    lh = size * 1.3
+    bh = lh * len(lines) + size * 0.8
+    by = H - bh - (H * 0.17 if vertical else 40)
+    bw = maxw + size * 1.2
+    rrect(ctx, (W - bw) / 2, by, bw, bh, 34)
+    ctx.set_source_rgba(1, 1, 1, 0.88 * alpha); ctx.fill_preserve()
+    ctx.set_source_rgba(*hexc('3b2a4a', 0.9 * alpha)); ctx.set_line_width(5); ctx.stroke()
+    for i, ln in enumerate(lines):
+        text(ctx, ln, W / 2, by + size * 0.4 + lh * (i + 0.5), size, hexc('3b2a4a', alpha), outline=None)
+
+# ---------------------------------------------------------------- scenery
+def sky(ctx, W, H, top='7ec8f2', bottom='d6f1ff'):
+    g = cairo.LinearGradient(0, 0, 0, H); g.add_color_stop_rgb(0, *hexc(top)[:3]); g.add_color_stop_rgb(1, *hexc(bottom)[:3])
+    ctx.rectangle(0, 0, W, H); ctx.set_source(g); ctx.fill()
+
+def hills(ctx, W, H, y, colors=('8fd16a', '6fbf4a')):
+    for i, c in enumerate(colors):
+        yy = y + i * H * 0.06
+        ctx.new_path(); ctx.move_to(0, yy)
+        ctx.curve_to(W * 0.25, yy - H * 0.08 * (1 if i == 0 else -0.5), W * 0.6, yy + H * 0.06, W, yy - H * 0.04)
+        ctx.line_to(W, H); ctx.line_to(0, H); ctx.close_path()
+        fill(ctx, hexc(c), OUT, 4)
+
+def sun(ctx, x, y, r, t, face=True):
+    ctx.save(); ctx.translate(x, y); ctx.rotate(t * 0.3)
+    for i in range(12):
+        ctx.save(); ctx.rotate(i * math.pi / 6)
+        ctx.new_path(); ctx.move_to(r * 1.15, -r * 0.12); ctx.line_to(r * 1.55, 0); ctx.line_to(r * 1.15, r * 0.12); ctx.close_path()
+        fill(ctx, hexc('ffb703'), OUT, 3); ctx.restore()
+    ctx.restore()
+    circle(ctx, x, y, r, hexc('ffd23f'))
+    if face:
+        circle(ctx, x - r * 0.33, y - r * 0.1, r * 0.09, hexc('3b2a4a'), False)
+        circle(ctx, x + r * 0.33, y - r * 0.1, r * 0.09, hexc('3b2a4a'), False)
+        circle(ctx, x - r * 0.55, y + r * 0.2, r * 0.13, hexc('ff8fab', 0.7), False)
+        circle(ctx, x + r * 0.55, y + r * 0.2, r * 0.13, hexc('ff8fab', 0.7), False)
+        ctx.new_path(); ctx.arc(x, y + r * 0.1, r * 0.3, 0.2, math.pi - 0.2)
+        ctx.set_source_rgba(*OUT); ctx.set_line_width(r * 0.07); ctx.set_line_cap(cairo.LINE_CAP_ROUND); ctx.stroke()
+
+def cloud(ctx, x, y, s, alpha=1.0):
+    c = (1, 1, 1, alpha)
+    ctx.new_path()
+    for dx, dy, r in [(-0.9, 0.15, 0.55), (-0.35, -0.2, 0.7), (0.35, -0.1, 0.65), (0.9, 0.18, 0.5), (0, 0.25, 0.6)]:
+        ctx.new_sub_path(); ctx.arc(x + dx * s, y + dy * s, r * s, 0, 2 * math.pi)
+    ctx.set_source_rgba(*hexc('3b2a4a', 0.5 * alpha)); ctx.set_line_width(s * 0.12); ctx.stroke_preserve()
+    ctx.set_source_rgba(*c); ctx.fill()
+
+def tree(ctx, x, y, s, fruit=False):
+    ctx.new_path(); ctx.move_to(x - s * 0.18, y); ctx.curve_to(x - s * 0.12, y - s * 0.6, x - s * 0.12, y - s, x - s * 0.08, y - s * 1.2)
+    ctx.line_to(x + s * 0.08, y - s * 1.2); ctx.curve_to(x + s * 0.12, y - s, x + s * 0.12, y - s * 0.6, x + s * 0.18, y); ctx.close_path()
+    fill(ctx, hexc('9c6644'), OUT, 4)
+    ctx.new_path()
+    for dx, dy, r in [(-0.5, -1.3, 0.5), (0.5, -1.3, 0.5), (0, -1.75, 0.6), (-0.3, -1.1, 0.45), (0.3, -1.1, 0.45)]:
+        ctx.new_sub_path(); ctx.arc(x + dx * s, y + dy * s, r * s, 0, 2 * math.pi)
+    ctx.set_source_rgba(*OUT); ctx.set_line_width(8); ctx.stroke_preserve()
+    ctx.set_source_rgba(*hexc('52b043')); ctx.fill()
+    for dx, dy in [(-0.35, -1.55), (0.25, -1.85), (0.45, -1.3)]:
+        circle(ctx, x + dx * s, y + dy * s, s * 0.13, hexc('7bd36a', 0.8), False)
+    if fruit:
+        for dx, dy in [(-0.5, -1.2), (0.1, -1.6), (0.55, -1.45)]:
+            apple(ctx, x + dx * s, y + dy * s, s * 0.1)
+
+def flower(ctx, x, y, s, petal='ff8fab', t=0):
+    ctx.set_source_rgba(*hexc('4caf50')); ctx.set_line_width(s * 0.12)
+    ctx.new_path(); ctx.move_to(x, y); ctx.line_to(x, y - s * 1.4); ctx.stroke()
+    cy = y - s * 1.4; sway = math.sin(t * 2 + x) * s * 0.05
+    for i in range(5):
+        a = i * 2 * math.pi / 5
+        circle(ctx, x + sway + math.cos(a) * s * 0.42, cy + math.sin(a) * s * 0.42, s * 0.33, hexc(petal), lw=3)
+    circle(ctx, x + sway, cy, s * 0.28, hexc('ffd23f'), lw=3)
+
+def sparkle(ctx, x, y, s, a=1.0):
+    ctx.new_path(); ctx.move_to(x, y - s)
+    for i in range(4):
+        ang = i * math.pi / 2
+        ctx.curve_to(x, y, x, y, x + math.cos(ang + math.pi / 2) * s * (1 if i % 2 else 1), y + math.sin(ang + math.pi / 2) * s)
+    ctx.set_source_rgba(1, 1, 0.75, a); ctx.fill()
+
+def star(ctx, x, y, r, color='ffd23f', rot=0):
+    ctx.new_path()
+    for i in range(10):
+        rr = r if i % 2 == 0 else r * 0.45; a = rot - math.pi / 2 + i * math.pi / 5
+        ctx.line_to(x + math.cos(a) * rr, y + math.sin(a) * rr)
+    ctx.close_path(); fill(ctx, hexc(color), OUT, max(2, r * 0.08))
+
+# ---------------------------------------------------------------- food & props
+def apple(ctx, x, y, r, half=0):
+    """half: 0 whole, -1 left half, 1 right half"""
+    if half == 0:
+        ctx.new_path(); ctx.move_to(x, y - r * 0.7)
+        ctx.curve_to(x + r * 0.9, y - r * 1.25, x + r * 1.35, y + r * 0.2, x + r * 0.5, y + r * 0.95)
+        ctx.curve_to(x + r * 0.25, y + r * 1.1, x - r * 0.25, y + r * 1.1, x - r * 0.5, y + r * 0.95)
+        ctx.curve_to(x - r * 1.35, y + r * 0.2, x - r * 0.9, y - r * 1.25, x, y - r * 0.7); ctx.close_path()
+        fill(ctx, hexc('e63946'), OUT, max(2, r * 0.08))
+        ellipse(ctx, x - r * 0.45, y - r * 0.2, r * 0.15, r * 0.28, hexc('ffffff', 0.5), False, rot=0.4)
+    else:
+        sgn = half
+        ctx.new_path(); ctx.move_to(x, y - r * 0.7)
+        ctx.curve_to(x + sgn * r * 0.9, y - r * 1.25, x + sgn * r * 1.35, y + r * 0.2, x + sgn * r * 0.5, y + r * 0.95)
+        ctx.curve_to(x + sgn * r * 0.25, y + r * 1.1, x, y + r * 1.0, x, y + r)
+        ctx.close_path(); fill(ctx, hexc('e63946'), OUT, max(2, r * 0.08))
+        ctx.new_path(); ctx.move_to(x, y - r * 0.6)
+        ctx.curve_to(x + sgn * r * 0.7, y - r * 0.9, x + sgn * r * 1.05, y + r * 0.2, x + sgn * r * 0.4, y + r * 0.8)
+        ctx.line_to(x, y + r * 0.85); ctx.close_path(); fill(ctx, hexc('fff3c4'))
+        ellipse(ctx, x + sgn * r * 0.25, y, r * 0.07, r * 0.12, hexc('5a3a22'), False)
+    ctx.set_source_rgba(*hexc('6b4226')); ctx.set_line_width(max(2, r * 0.12)); ctx.set_line_cap(cairo.LINE_CAP_ROUND)
+    ctx.new_path(); ctx.move_to(x, y - r * 0.65); ctx.line_to(x + r * 0.08, y - r * 1.1); ctx.stroke()
+    ellipse(ctx, x + r * 0.35, y - r * 1.0, r * 0.3, r * 0.14, hexc('52b043'), rot=-0.4)
+
+def banana(ctx, x, y, r, rot=0):
+    ctx.save(); ctx.translate(x, y); ctx.rotate(rot)
+    ctx.new_path(); ctx.move_to(-r, -r * 0.4)
+    ctx.curve_to(-r * 0.6, r * 0.7, r * 0.6, r * 0.7, r, -r * 0.4)
+    ctx.curve_to(r * 0.45, -r * 0.05, -r * 0.45, -r * 0.05, -r, -r * 0.4); ctx.close_path()
+    fill(ctx, hexc('ffd23f'), OUT, max(2, r * 0.07))
+    circle(ctx, -r, -r * 0.4, r * 0.08, hexc('6b4226'), False); ctx.restore()
+
+def orange(ctx, x, y, r):
+    circle(ctx, x, y, r, hexc('fb8500'))
+    circle(ctx, x - r * 0.35, y - r * 0.35, r * 0.18, hexc('ffffff', 0.45), False)
+    ellipse(ctx, x + r * 0.25, y - r * 0.95, r * 0.28, r * 0.13, hexc('52b043'), rot=-0.3)
+
+def strawberry(ctx, x, y, r):
+    ctx.new_path(); ctx.move_to(x - r, y - r * 0.5)
+    ctx.curve_to(x - r, y + r * 0.4, x - r * 0.2, y + r * 1.1, x, y + r * 1.2)
+    ctx.curve_to(x + r * 0.2, y + r * 1.1, x + r, y + r * 0.4, x + r, y - r * 0.5)
+    ctx.curve_to(x + r * 0.5, y - r * 0.9, x - r * 0.5, y - r * 0.9, x - r, y - r * 0.5); ctx.close_path()
+    fill(ctx, hexc('e63946'), OUT, max(2, r * 0.08))
+    for dx, dy in [(-0.5, -0.1), (0, 0), (0.5, -0.1), (-0.25, 0.45), (0.25, 0.45), (0, 0.85)]:
+        ellipse(ctx, x + dx * r, y + dy * r, r * 0.06, r * 0.1, hexc('ffe8a3'), False)
+    for i in range(5):
+        a = math.pi + i * math.pi / 4
+        ellipse(ctx, x + math.cos(a) * r * 0.4, y - r * 0.7 + math.sin(a) * r * 0.1, r * 0.3, r * 0.1, hexc('52b043'), rot=a)
+
+def grapes(ctx, x, y, r):
+    for row, n in enumerate([3, 3, 2, 1]):
+        for i in range(n):
+            gx = x + (i - (n - 1) / 2) * r * 0.62; gy = y + row * r * 0.55 - r * 0.6
+            circle(ctx, gx, gy, r * 0.34, hexc('8e44ad'))
+            circle(ctx, gx - r * 0.1, gy - r * 0.1, r * 0.08, hexc('ffffff', 0.5), False)
+    ellipse(ctx, x + r * 0.3, y - r * 1.05, r * 0.3, r * 0.13, hexc('52b043'), rot=-0.3)
+
+def nut(ctx, x, y, r):
+    ellipse(ctx, x, y + r * 0.15, r * 0.7, r * 0.85, hexc('c68b59'))
+    ctx.new_path(); ctx.arc(x, y - r * 0.35, r * 0.8, math.pi, 2 * math.pi); ctx.close_path()
+    fill(ctx, hexc('7f5539'), OUT, max(2, r * 0.08))
+
+def butterfly(ctx, x, y, s, t, c1='ff8fab', c2='9d4edd'):
+    flap = 0.35 + 0.65 * abs(math.sin(t * 9))
+    for sgn in (-1, 1):
+        ctx.save(); ctx.translate(x, y); ctx.scale(sgn * flap, 1)
+        ellipse(ctx, s * 0.55, -s * 0.35, s * 0.55, s * 0.45, hexc(c1), rot=-0.5)
+        ellipse(ctx, s * 0.45, s * 0.35, s * 0.38, s * 0.32, hexc(c2), rot=0.5)
+        circle(ctx, s * 0.6, -s * 0.4, s * 0.14, hexc('ffffff', 0.8), False)
+        ctx.restore()
+    ellipse(ctx, x, y, s * 0.1, s * 0.5, hexc('3b2a4a'), False)
+    ctx.set_source_rgba(*OUT); ctx.set_line_width(s * 0.05)
+    for sgn in (-1, 1):
+        ctx.new_path(); ctx.move_to(x, y - s * 0.45); ctx.curve_to(x + sgn * s * 0.1, y - s * 0.8, x + sgn * s * 0.3, y - s * 0.85, x + sgn * s * 0.35, y - s * 0.8); ctx.stroke()
+
+# ---------------------------------------------------------------- characters
+def _eyes(ctx, x, y, s, blink, mood, look=0):
+    for sgn in (-1, 1):
+        ex = x + sgn * s * 0.2
+        if blink:
+            ctx.set_source_rgba(*OUT); ctx.set_line_width(s * 0.04); ctx.set_line_cap(cairo.LINE_CAP_ROUND)
+            ctx.new_path(); ctx.arc(ex, y, s * 0.07, 0.2, math.pi - 0.2); ctx.stroke()
+        else:
+            ellipse(ctx, ex, y, s * 0.075, s * 0.095, hexc('2b2033'), False)
+            circle(ctx, ex + s * 0.025 + look * s * 0.02, y - s * 0.035, s * 0.028, hexc('ffffff'), False)
+        if mood == 'sad':
+            ctx.set_source_rgba(*OUT); ctx.set_line_width(s * 0.03)
+            ctx.new_path(); ctx.move_to(ex - sgn * s * 0.1, y - s * 0.21); ctx.line_to(ex + sgn * s * 0.06, y - s * 0.15); ctx.stroke()
+
+def _mouth(ctx, x, y, s, mood, talk=0):
+    ctx.set_source_rgba(*OUT); ctx.set_line_width(s * 0.035); ctx.set_line_cap(cairo.LINE_CAP_ROUND)
+    if talk > 0.05:
+        ellipse(ctx, x, y + s * 0.02, s * 0.06, s * 0.03 + s * 0.05 * talk, hexc('c9184a'), lw=s * 0.025)
+    elif mood == 'sad':
+        ctx.new_path(); ctx.arc(x, y + s * 0.1, s * 0.08, math.pi + 0.5, 2 * math.pi - 0.5); ctx.stroke()
+    elif mood == 'think':
+        ctx.new_path(); ctx.move_to(x - s * 0.05, y + s * 0.02); ctx.line_to(x + s * 0.06, y + s * 0.01); ctx.stroke()
+    else:
+        ctx.new_path(); ctx.arc(x, y - s * 0.02, s * 0.09, 0.3, math.pi - 0.3); ctx.stroke()
+
+def bunny(ctx, x, y, s, t, mood='happy', talk=0, blink_off=0.0, face=1):
+    """x,y = feet centre; s = overall height scale (~ height)."""
+    blink = (t + blink_off) % 3.3 < 0.12
+    ctx.save(); ctx.translate(x, y); ctx.scale(face, 1); x0, y0 = 0, 0
+    white, pink = hexc('fbf7f4'), hexc('ffb3c6')
+    circle(ctx, x0 - s * 0.3, y0 - s * 0.3, s * 0.12, white)  # tail
+    ellipse(ctx, x0 - s * 0.14, y0 - s * 0.04, s * 0.14, s * 0.06, white)
+    ellipse(ctx, x0 + s * 0.14, y0 - s * 0.04, s * 0.14, s * 0.06, white)
+    ellipse(ctx, x0, y0 - s * 0.3, s * 0.27, s * 0.28, white)  # body
+    ellipse(ctx, x0, y0 - s * 0.26, s * 0.16, s * 0.18, hexc('fff0f3'), False)
+    droop = 0.5 if mood == 'sad' else 0.0
+    wig = math.sin(t * 3) * 0.06
+    for sgn in (-1, 1):
+        ctx.save(); ctx.translate(x0 + sgn * s * 0.12, y0 - s * 0.78); ctx.rotate(sgn * (0.18 + droop) + wig * sgn)
+        ellipse(ctx, 0, -s * 0.2, s * 0.09, s * 0.24, white)
+        ellipse(ctx, 0, -s * 0.2, s * 0.045, s * 0.17, pink, False)
+        ctx.restore()
+    hx, hy = x0, y0 - s * 0.68
+    circle(ctx, hx, hy, s * 0.24, white)
+    circle(ctx, hx - s * 0.15, hy + s * 0.07, s * 0.05, hexc('ff8fab', 0.55), False)
+    circle(ctx, hx + s * 0.15, hy + s * 0.07, s * 0.05, hexc('ff8fab', 0.55), False)
+    _eyes(ctx, hx, hy - s * 0.03, s, blink, mood)
+    ellipse(ctx, hx, hy + s * 0.05, s * 0.035, s * 0.025, hexc('ff5d8f'), False)
+    _mouth(ctx, hx, hy + s * 0.1, s, mood, talk)
+    ctx.restore()
+
+def squirrel(ctx, x, y, s, t, mood='happy', talk=0, face=1):
+    blink = (t + 1.3) % 3.7 < 0.12
+    brown, light = hexc('c97c48'), hexc('f3d2b3')
+    ctx.save(); ctx.translate(x, y); ctx.scale(face, 1)
+    sw = math.sin(t * 2.2) * s * 0.03
+    ctx.new_path(); ctx.move_to(-s * 0.15, -s * 0.1)
+    ctx.curve_to(-s * 0.7 + sw, -s * 0.1, -s * 0.75 + sw, -s * 0.9, -s * 0.35 + sw, -s * 1.0)
+    ctx.curve_to(-s * 0.05 + sw, -s * 1.05, -s * 0.1, -s * 0.75, -s * 0.3, -s * 0.72)
+    ctx.curve_to(-s * 0.45, -s * 0.6, -s * 0.35, -s * 0.3, -s * 0.05, -s * 0.3); ctx.close_path()
+    fill(ctx, hexc('a8613a'), OUT, s * 0.02)
+    ellipse(ctx, -s * 0.1, -s * 0.04, s * 0.13, s * 0.05, brown)
+    ellipse(ctx, s * 0.12, -s * 0.04, s * 0.13, s * 0.05, brown)
+    ellipse(ctx, 0, -s * 0.28, s * 0.2, s * 0.26, brown)
+    ellipse(ctx, s * 0.02, -s * 0.25, s * 0.11, s * 0.17, light, False)
+    hx, hy = 0, -s * 0.62
+    for sgn in (-1, 1):
+        ellipse(ctx, hx + sgn * s * 0.12, hy - s * 0.17, s * 0.06, s * 0.09, brown, rot=sgn * 0.3)
+    circle(ctx, hx, hy, s * 0.19, brown)
+    ellipse(ctx, hx, hy + s * 0.07, s * 0.11, s * 0.08, light, False)
+    _eyes(ctx, hx, hy - s * 0.04, s * 0.85, blink, mood)
+    circle(ctx, hx, hy + s * 0.04, s * 0.025, hexc('3b2a4a'), False)
+    _mouth(ctx, hx, hy + s * 0.08, s * 0.85, mood, talk)
+    ctx.restore()
+
+def think_dots(ctx, x, y, s, t):
+    for i in range(3):
+        a = clamp(math.sin(t * 4 - i * 0.8) * 0.5 + 0.5)
+        circle(ctx, x + i * s * 0.6, y - i * s * 0.5, s * (0.18 + i * 0.08), hexc('ffffff', 0.6 + 0.4 * a))
+
+def heart(ctx, x, y, s, color='ff5d8f', a=1.0):
+    ctx.new_path(); ctx.move_to(x, y + s * 0.35)
+    ctx.curve_to(x - s * 1.0, y - s * 0.3, x - s * 0.45, y - s * 0.95, x, y - s * 0.4)
+    ctx.curve_to(x + s * 0.45, y - s * 0.95, x + s * 1.0, y - s * 0.3, x, y + s * 0.35); ctx.close_path()
+    fill(ctx, hexc(color, a), hexc('3b2a4a', a), max(2, s * 0.08))
+
+# ---------------------------------------------------------------- audio
+_voices = {}
+def voice(name):
+    if name not in _voices:
+        from piper import PiperVoice
+        _voices[name] = PiperVoice.load(os.path.join(VOICE_DIR, name + ".onnx"))
+    return _voices[name]
+
+VOICES = {'en': 'en_US-amy-medium', 'en_m': 'en_US-ryan-medium', 'hi': 'hi_IN-priyamvada-medium', 'hi_m': 'hi_IN-pratham-medium'}
+
+def tts(txt, lang='en', speed=1.12):
+    from piper import SynthesisConfig
+    v = voice(VOICES[lang]); buf = io.BytesIO()
+    with wave.open(buf, 'wb') as wf:
+        v.synthesize_wav(txt, wf, syn_config=SynthesisConfig(length_scale=speed, noise_scale=0.6, noise_w_scale=0.7))
+    buf.seek(0)
+    with wave.open(buf, 'rb') as wf:
+        sr = wf.getframerate(); a = np.frombuffer(wf.readframes(wf.getnframes()), dtype=np.int16).astype(np.float32) / 32768
+    if sr != SR:
+        a = np.interp(np.linspace(0, len(a), int(len(a) * SR / sr), endpoint=False), np.arange(len(a)), a)
+    # trim silence
+    idx = np.where(np.abs(a) > 0.01)[0]
+    if len(idx): a = a[max(0, idx[0] - 300): idx[-1] + 1200]
+    return a.astype(np.float32)
+
+def envelope(a, frame_len=None):
+    """per-video-frame loudness 0..1 for mouth animation"""
+    n = int(len(a) / SR * FPS) + 1; hop = SR / FPS
+    e = np.array([np.sqrt(np.mean(a[int(i * hop):int((i + 1) * hop)] ** 2)) if int(i * hop) < len(a) else 0 for i in range(n)])
+    return np.clip(e / (e.max() + 1e-6) * 1.4, 0, 1)
+
+NOTE = lambda m: 440.0 * 2 ** ((m - 69) / 12)
+
+def music(dur, bpm=100, seed=1, key=60, mood='happy', vol=0.11):
+    rng = random.Random(seed)
+    n = int(dur * SR); out = np.zeros(n + SR * 2, dtype=np.float32)
+    beat = 60 / bpm
+    prog = {'happy': [(0, 4, 7), (7, 11, 14), (9, 12, 16), (5, 9, 12)],
+            'calm': [(0, 4, 7), (5, 9, 12), (9, 12, 16), (7, 11, 14)]}[mood]
+    scale = [0, 2, 4, 7, 9, 12, 14, 16]
+    def pluck(f, length, amp, bright=3):
+        tt = np.arange(int(length * SR)) / SR
+        w = sum(np.sin(2 * np.pi * f * k * tt) / k ** 1.6 for k in range(1, bright + 1))
+        return (w * np.exp(-tt * 4.5) * amp * np.minimum(1, tt * 200)).astype(np.float32)
+    def add(sig, t0):
+        i = int(t0 * SR); j = min(len(out), i + len(sig)); out[i:j] += sig[:j - i]
+    t, bar = 0.0, 0
+    while t < dur:
+        ch = prog[bar % 4]
+        add(pluck(NOTE(key - 24 + ch[0]), beat * 2, 0.5, 2), t)
+        add(pluck(NOTE(key - 24 + ch[0]), beat * 2, 0.4, 2), t + beat * 2)
+        for b in range(4):
+            for k, iv in enumerate(ch):
+                add(pluck(NOTE(key - 12 + iv), beat * 1.2, 0.12, 2), t + b * beat + k * 0.01)
+        for e in range(8):
+            if rng.random() < 0.55:
+                add(pluck(NOTE(key + rng.choice(scale) + (0 if rng.random() < 0.7 else 12)), beat, 0.18, 4), t + e * beat / 2)
+        # soft shaker
+        for e in range(8):
+            noise = np.array([rng.uniform(-1, 1) for _ in range(int(0.05 * SR))], dtype=np.float32)
+            add(noise * np.exp(-np.arange(len(noise)) / SR * 70) * 0.03, t + e * beat / 2)
+        t += beat * 4; bar += 1
+    out = out[:n]; out /= (np.abs(out).max() + 1e-6)
+    fade = int(SR * 1.5); out[:fade] *= np.linspace(0, 1, fade); out[-fade:] *= np.linspace(1, 0, fade)
+    return out * vol
+
+def chime(length=0.8, f=1320):
+    tt = np.arange(int(length * SR)) / SR
+    return (np.sin(2 * np.pi * f * tt) * 0.5 + np.sin(2 * np.pi * f * 1.5 * tt) * 0.3) * np.exp(-tt * 5) * 0.25
+
+# ---------------------------------------------------------------- timeline + render
+class Scene:
+    def __init__(self, draw, lines=None, pad=0.6, min_dur=0.0, cap=None, sfx=None):
+        """lines: list of (text_for_tts, lang, caption_text_or_None)"""
+        self.draw, self.lines, self.pad, self.min_dur, self.cap, self.sfx = draw, lines or [], pad, min_dur, cap, sfx
+
+def build(scenes, lead=0.5, gap=0.35):
+    """synthesize narration and lay out timeline. returns (scenes with .t0/.dur/.caps, voice track)"""
+    t = 0.0; clips = []
+    for sc in scenes:
+        sc.t0 = t; cur = lead if sc is scenes[0] else 0.25; sc.caps = []; sc.env = []
+        for (txt, lang, cap) in sc.lines:
+            a = tts(txt, lang)
+            d = len(a) / SR
+            clips.append((t + cur, a)); sc.caps.append((cur, cur + d, cap)); sc.env.append((cur, envelope(a)))
+            cur += d + gap
+        sc.dur = max(cur - gap + sc.pad, sc.min_dur)
+        t += sc.dur
+    total = t
+    track = np.zeros(int((total + 1) * SR), dtype=np.float32)
+    for t0, a in clips:
+        i = int(t0 * SR); track[i:i + len(a)] += a
+    for sc in scenes:
+        if sc.sfx:
+            for (st, sig) in sc.sfx:
+                i = int((sc.t0 + st) * SR); track[i:i + len(sig)] += sig[:max(0, len(track) - i)]
+    return scenes, track[:int(total * SR)], total
+
+def talk_level(sc, lt):
+    for (st, env) in sc.env:
+        k = int((lt - st) * FPS)
+        if 0 <= k < len(env): return env[k]
+    return 0.0
+
+def cap_at(sc, lt):
+    for (a, b, c) in sc.caps:
+        if a - 0.15 <= lt <= b + 0.25 and c: return c
+    return None
+
+def render(scenes, track, total, W, H, out, bpm=100, mood='happy', seed=1, key=60, vertical=False):
+    os.makedirs(os.path.dirname(out), exist_ok=True)
+    tmpv = out.replace('.mp4', '.video.tmp.mp4'); tmpa = out.replace('.mp4', '.audio.wav')
+    mus = music(total, bpm=bpm, seed=seed, key=key, mood=mood)
+    mix = track[:len(mus)] * 0.95 + mus[:len(track)]
+    mix = np.clip(mix / max(1.0, np.abs(mix).max() / 0.95), -1, 1)
+    with wave.open(tmpa, 'wb') as wf:
+        wf.setnchannels(1); wf.setsampwidth(2); wf.setframerate(SR); wf.writeframes((mix * 32767).astype(np.int16).tobytes())
+    surf = cairo.ImageSurface(cairo.FORMAT_RGB24, W, H); ctx = cairo.Context(surf)
+    ctx.set_antialias(cairo.ANTIALIAS_GOOD)
+    p = subprocess.Popen(['ffmpeg', '-y', '-loglevel', 'error', '-f', 'rawvideo', '-pix_fmt', 'bgr0', '-s', f'{W}x{H}', '-r', str(FPS),
+                          '-i', '-', '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '20', '-pix_fmt', 'yuv420p', tmpv], stdin=subprocess.PIPE)
+    nframes = int(total * FPS)
+    si = 0
+    for f in range(nframes):
+        T = f / FPS
+        while si < len(scenes) - 1 and T >= scenes[si].t0 + scenes[si].dur: si += 1
+        sc = scenes[si]; lt = T - sc.t0
+        ctx.save(); sc.draw(ctx, W, H, lt, sc, T); ctx.restore()
+        c = cap_at(sc, lt)
+        if c: caption(ctx, W, H, c, 1.0, vertical)
+        # fade between scenes
+        fin = clamp(lt / 0.3); fout = clamp((sc.dur - lt) / 0.3) if si < len(scenes) - 1 else clamp((sc.dur - lt) / 0.8)
+        k = min(fin if si > 0 else clamp(lt / 0.6), fout)
+        if k < 1:
+            ctx.rectangle(0, 0, W, H); ctx.set_source_rgba(1, 1, 1, 1 - k); ctx.fill()
+        surf.flush(); p.stdin.write(bytes(surf.get_data()))
+    p.stdin.close(); p.wait()
+    tmpo = out.replace('.mp4', '.tmp.mp4')
+    subprocess.run(['ffmpeg', '-y', '-loglevel', 'error', '-i', tmpv, '-i', tmpa, '-c:v', 'copy', '-c:a', 'aac', '-b:a', '160k', '-ar', '44100',
+                    '-shortest', '-movflags', '+faststart', tmpo], check=True)
+    os.replace(tmpo, out); os.remove(tmpv); os.remove(tmpa)
+    return out
+
+def still(scenes, W, H, times, path_prefix, vertical=False):
+    """render stills at global times for checking"""
+    surf = cairo.ImageSurface(cairo.FORMAT_RGB24, W, H); ctx = cairo.Context(surf)
+    paths = []
+    for T in times:
+        si = 0
+        while si < len(scenes) - 1 and T >= scenes[si].t0 + scenes[si].dur: si += 1
+        sc = scenes[si]; lt = T - sc.t0
+        ctx.save(); sc.draw(ctx, W, H, lt, sc, T); ctx.restore()
+        c = cap_at(sc, lt)
+        if c: caption(ctx, W, H, c, 1.0, vertical)
+        pth = f"{path_prefix}_{T:05.1f}.png"; surf.write_to_png(pth); paths.append(pth)
+    return paths
