@@ -356,14 +356,18 @@ def music(dur, bpm=100, seed=1, key=60, mood='happy', vol=0.11):
     n = int(dur * SR); out = np.zeros(n + SR * 2, dtype=np.float32)
     beat = 60 / bpm
     prog = {'happy': [(0, 4, 7), (7, 11, 14), (9, 12, 16), (5, 9, 12)],
-            'calm': [(0, 4, 7), (5, 9, 12), (9, 12, 16), (7, 11, 14)]}[mood]
+            'calm': [(0, 4, 7), (5, 9, 12), (9, 12, 16), (7, 11, 14)],
+            'march': [(0, 4, 7), (5, 9, 12), (2, 5, 9), (7, 11, 14)],
+            'dreamy': [(0, 4, 7, 11), (2, 5, 9), (5, 9, 12, 16), (4, 7, 11)],
+            'bounce': [(0, 4, 7), (9, 12, 16), (2, 5, 9), (7, 11, 14)]}[mood]
     scale = [0, 2, 4, 7, 9, 12, 14, 16]
     def pluck(f, length, amp, bright=3):
         tt = np.arange(int(length * SR)) / SR
         w = sum(np.sin(2 * np.pi * f * k * tt) / k ** 1.6 for k in range(1, bright + 1))
         return (w * np.exp(-tt * 4.5) * amp * np.minimum(1, tt * 200)).astype(np.float32)
     def add(sig, t0):
-        i = int(t0 * SR); j = min(len(out), i + len(sig)); out[i:j] += sig[:j - i]
+        i = int(t0 * SR); j = min(len(out), i + len(sig))
+        if j > i: out[i:j] += sig[:j - i]
     t, bar = 0.0, 0
     while t < dur:
         ch = prog[bar % 4]
@@ -394,14 +398,17 @@ class Scene:
         """lines: list of (text_for_tts, lang, caption_text_or_None)"""
         self.draw, self.lines, self.pad, self.min_dur, self.cap, self.sfx = draw, lines or [], pad, min_dur, cap, sfx
 
-def build(scenes, lead=0.5, gap=0.35):
-    """synthesize narration and lay out timeline. returns (scenes with .t0/.dur/.caps, voice track)"""
+def build(scenes, lead=0.5, gap=0.35, grid=None):
+    """synthesize narration and lay out timeline. returns (scenes with .t0/.dur/.caps, voice track)
+    grid: if set (seconds, e.g. one bar), every line starts on the next grid point (for rhymes to a beat)."""
     t = 0.0; clips = []
     for sc in scenes:
         sc.t0 = t; cur = lead if sc is scenes[0] else 0.25; sc.caps = []; sc.env = []
         for (txt, lang, cap) in sc.lines:
             a = tts(txt, lang)
             d = len(a) / SR
+            if grid:
+                cur = math.ceil((t + cur - 1e-6) / grid) * grid - t
             clips.append((t + cur, a)); sc.caps.append((cur, cur + d, cap)); sc.env.append((cur, envelope(a)))
             cur += d + gap
         sc.dur = max(cur - gap + sc.pad, sc.min_dur)
@@ -474,3 +481,187 @@ def still(scenes, W, H, times, path_prefix, vertical=False):
         if c: caption(ctx, W, H, c, 1.0, vertical)
         pth = f"{path_prefix}_{T:05.1f}.png"; surf.write_to_png(pth); paths.append(pth)
     return paths
+
+# ================================================================ additions 2026-12-21
+def tortoise(ctx, x, y, s, t, mood='happy', talk=0, face=1, walk=0.0):
+    """x,y = feet centre; s ~ shell width. walk: phase for leg motion (0 = still)."""
+    blink = (t + 0.7) % 3.9 < 0.12
+    green, shell, shell2 = hexc('8bc34a'), hexc('d4a373'), hexc('a47148')
+    ctx.save(); ctx.translate(x, y); ctx.scale(face, 1)
+    lg = math.sin(walk * 6) * s * 0.04
+    for i, lx in enumerate((-0.3, -0.12, 0.12, 0.3)):
+        d = lg if i % 2 == 0 else -lg
+        rrect(ctx, lx * s - s * 0.07 + d, -s * 0.16, s * 0.14, s * 0.18, s * 0.05); fill(ctx, green, OUT, s * 0.015)
+    ctx.new_path(); ctx.move_to(-s * 0.5, -s * 0.13); ctx.line_to(-s * 0.64, -s * 0.08); ctx.line_to(-s * 0.48, -s * 0.2); ctx.close_path()
+    fill(ctx, green, OUT, s * 0.015)  # tail
+    # neck + head
+    bob = math.sin(walk * 6) * s * 0.015
+    ellipse(ctx, s * 0.5, -s * 0.28 + bob, s * 0.11, s * 0.09, green, rot=-0.5)
+    hx, hy = s * 0.62, -s * 0.42 + bob
+    ellipse(ctx, hx, hy, s * 0.17, s * 0.15, green)
+    circle(ctx, hx + s * 0.08, hy + s * 0.05, s * 0.035, hexc('ff8fab', 0.6), False)
+    ctx.save(); ctx.translate(hx - s * 0.02, hy); _eyes(ctx, 0, -s * 0.02, s * 0.42, blink, mood); ctx.restore()
+    _mouth(ctx, hx + s * 0.03, hy + s * 0.06, s * 0.42, mood, talk)
+    # shell
+    ctx.new_path(); ctx.move_to(-s * 0.52, -s * 0.12)
+    ctx.curve_to(-s * 0.5, -s * 0.7, s * 0.5, -s * 0.7, s * 0.52, -s * 0.12); ctx.close_path()
+    fill(ctx, shell, OUT, s * 0.02)
+    for (px, py, r) in [(0, -0.36, 0.12), (-0.28, -0.24, 0.09), (0.28, -0.24, 0.09)]:
+        ctx.new_path()
+        for i in range(6):
+            a = i * math.pi / 3
+            ctx.line_to(px * s + math.cos(a) * r * s, py * s + math.sin(a) * r * s)
+        ctx.close_path(); fill(ctx, shell2, OUT, s * 0.012)
+    rrect(ctx, -s * 0.55, -s * 0.17, s * 1.1, s * 0.07, s * 0.035); fill(ctx, hexc('e9c46a'), OUT, s * 0.012)
+    ctx.restore()
+
+def penguin(ctx, x, y, s, t, talk=0, face=1, waddle=0.0, scarf='e63946', flap=0.0):
+    """x,y feet; s ~ height."""
+    blink = (t + 2.1) % 3.5 < 0.12
+    ctx.save(); ctx.translate(x, y); ctx.rotate(math.sin(waddle * 7) * 0.08); ctx.scale(face, 1)
+    black, white, orng = hexc('2b2d42'), hexc('fbfbff'), hexc('fb8500')
+    for sgn in (-1, 1):
+        ellipse(ctx, sgn * s * 0.12, -s * 0.02, s * 0.1, s * 0.04, orng)
+    for sgn in (-1, 1):
+        ctx.save(); ctx.translate(sgn * s * 0.24, -s * 0.5); ctx.rotate(sgn * (0.25 + flap * 0.9))
+        ellipse(ctx, 0, s * 0.14, s * 0.07, s * 0.2, black); ctx.restore()
+    ellipse(ctx, 0, -s * 0.42, s * 0.27, s * 0.4, black)
+    ellipse(ctx, 0, -s * 0.36, s * 0.2, s * 0.32, white, False)
+    hy = -s * 0.8
+    circle(ctx, 0, hy, s * 0.2, black)
+    ellipse(ctx, 0, hy + s * 0.03, s * 0.15, s * 0.13, white, False)
+    _eyes(ctx, 0, hy - s * 0.01, s * 0.55, blink, 'happy')
+    circle(ctx, -s * 0.1, hy + s * 0.07, s * 0.025, hexc('ff8fab', 0.7), False)
+    circle(ctx, s * 0.1, hy + s * 0.07, s * 0.025, hexc('ff8fab', 0.7), False)
+    op = talk * s * 0.04
+    ctx.new_path(); ctx.move_to(-s * 0.05, hy + s * 0.05); ctx.line_to(s * 0.05, hy + s * 0.05); ctx.line_to(0, hy + s * 0.1); ctx.close_path()
+    fill(ctx, orng, OUT, s * 0.01)
+    if op > 1:
+        ctx.new_path(); ctx.move_to(-s * 0.04, hy + s * 0.06 + op); ctx.line_to(s * 0.04, hy + s * 0.06 + op); ctx.line_to(0, hy + s * 0.11 + op); ctx.close_path()
+        fill(ctx, orng, OUT, s * 0.01)
+    rrect(ctx, -s * 0.2, hy + s * 0.15, s * 0.4, s * 0.07, s * 0.035); fill(ctx, hexc(scarf), OUT, s * 0.012)
+    rrect(ctx, s * 0.06, hy + s * 0.17, s * 0.07, s * 0.18, s * 0.03); fill(ctx, hexc(scarf), OUT, s * 0.012)
+    ctx.restore()
+
+def owl(ctx, x, y, s, t, talk=0, face=1):
+    """x,y = feet; s ~ height. Wise owl teacher with round glasses."""
+    blink = (t + 0.4) % 4.1 < 0.12
+    ctx.save(); ctx.translate(x, y); ctx.scale(face, 1)
+    brown, cream = hexc('9c6644'), hexc('f6e7c1')
+    for sgn in (-1, 1):
+        ellipse(ctx, sgn * s * 0.1, -s * 0.02, s * 0.07, s * 0.03, hexc('fb8500'))
+    ellipse(ctx, 0, -s * 0.4, s * 0.32, s * 0.4, brown)
+    ellipse(ctx, 0, -s * 0.33, s * 0.21, s * 0.28, cream, False)
+    for i in range(3):
+        for j in range(2):
+            ctx.new_path(); ctx.arc(-s * 0.06 + j * s * 0.12 - (i % 2) * s * 0.06 + s * 0.03, -s * 0.42 + i * s * 0.09, s * 0.035, 0.2, math.pi - 0.2)
+            ctx.set_source_rgba(*hexc('c9a66b')); ctx.set_line_width(s * 0.012); ctx.stroke()
+    wf = math.sin(t * 2) * 0.08
+    for sgn in (-1, 1):
+        ctx.save(); ctx.translate(sgn * s * 0.3, -s * 0.48); ctx.rotate(sgn * (0.15 + wf))
+        ellipse(ctx, 0, s * 0.12, s * 0.08, s * 0.2, hexc('7f5539')); ctx.restore()
+    for sgn in (-1, 1):
+        ctx.new_path(); ctx.move_to(sgn * s * 0.12, -s * 0.74); ctx.line_to(sgn * s * 0.26, -s * 0.9); ctx.line_to(sgn * s * 0.26, -s * 0.7); ctx.close_path()
+        fill(ctx, brown, OUT, s * 0.012)
+    for sgn in (-1, 1):
+        circle(ctx, sgn * s * 0.13, -s * 0.6, s * 0.12, hexc('ffffff'))
+        if blink:
+            ctx.set_source_rgba(*OUT); ctx.set_line_width(s * 0.02)
+            ctx.new_path(); ctx.arc(sgn * s * 0.13, -s * 0.6, s * 0.05, 0.2, math.pi - 0.2); ctx.stroke()
+        else:
+            circle(ctx, sgn * s * 0.13, -s * 0.6, s * 0.055, hexc('2b2033'), False)
+            circle(ctx, sgn * s * 0.13 + s * 0.02, -s * 0.62, s * 0.018, hexc('ffffff'), False)
+        ctx.new_path(); ctx.arc(sgn * s * 0.13, -s * 0.6, s * 0.12, 0, 2 * math.pi)
+        ctx.set_source_rgba(*hexc('6d597a')); ctx.set_line_width(s * 0.02); ctx.stroke()
+    op = talk * s * 0.04
+    ctx.new_path(); ctx.move_to(-s * 0.04, -s * 0.5); ctx.line_to(s * 0.04, -s * 0.5); ctx.line_to(0, -s * 0.43 + op); ctx.close_path()
+    fill(ctx, hexc('fb8500'), OUT, s * 0.01)
+    ctx.restore()
+
+def earth(ctx, x, y, r, spin=0.0):
+    """Simple cartoon globe; spin shifts the land blobs."""
+    ctx.save(); ctx.new_path(); ctx.arc(x, y, r, 0, 2 * math.pi); ctx.clip()
+    ctx.rectangle(x - r, y - r, 2 * r, 2 * r); ctx.set_source_rgba(*hexc('3a86ff')); ctx.fill()
+    blobs = [(0.0, -0.3, 0.32, 0.22), (0.9, 0.25, 0.28, 0.35), (1.9, -0.1, 0.38, 0.25), (2.9, 0.35, 0.22, 0.18), (4.0, -0.35, 0.3, 0.2), (5.0, 0.15, 0.3, 0.3)]
+    for (lon, lat, rx, ry) in blobs:
+        a = lon + spin
+        cx = math.sin(a)
+        if math.cos(a) > -0.2:
+            ellipse(ctx, x + cx * r * 0.85, y + lat * r * 1.6, rx * r * max(0.25, math.cos(a)), ry * r, hexc('52b043'), False)
+    ellipse(ctx, x, y - r * 0.95, r * 0.55, r * 0.14, hexc('ffffff'), False)
+    ellipse(ctx, x, y + r * 0.97, r * 0.5, r * 0.12, hexc('ffffff'), False)
+    ctx.restore()
+    ctx.new_path(); ctx.arc(x, y, r, 0, 2 * math.pi); ctx.set_source_rgba(*OUT); ctx.set_line_width(max(3, r * 0.04)); ctx.stroke()
+
+def snowflake(ctx, x, y, s, rot=0.0, a=1.0):
+    ctx.save(); ctx.translate(x, y); ctx.rotate(rot)
+    ctx.set_source_rgba(1, 1, 1, a); ctx.set_line_width(max(2, s * 0.14)); ctx.set_line_cap(cairo.LINE_CAP_ROUND)
+    for i in range(6):
+        ctx.save(); ctx.rotate(i * math.pi / 3)
+        ctx.new_path(); ctx.move_to(0, 0); ctx.line_to(0, -s); ctx.stroke()
+        ctx.new_path(); ctx.move_to(0, -s * 0.55); ctx.line_to(-s * 0.25, -s * 0.8); ctx.move_to(0, -s * 0.55); ctx.line_to(s * 0.25, -s * 0.8); ctx.stroke()
+        ctx.restore()
+    ctx.restore()
+
+def snow_ground(ctx, W, H, y):
+    ctx.new_path(); ctx.move_to(0, y)
+    ctx.curve_to(W * 0.3, y - H * 0.06, W * 0.6, y + H * 0.05, W, y - H * 0.03)
+    ctx.line_to(W, H); ctx.line_to(0, H); ctx.close_path(); fill(ctx, hexc('f1f7ff'), OUT, 4)
+    ctx.new_path(); ctx.move_to(0, y + H * 0.08)
+    ctx.curve_to(W * 0.4, y + H * 0.02, W * 0.7, y + H * 0.12, W, y + H * 0.06)
+    ctx.line_to(W, H); ctx.line_to(0, H); ctx.close_path(); fill(ctx, hexc('dbe9fb'), OUT, 3)
+
+def pine(ctx, x, y, s, snow=True):
+    rrect(ctx, x - s * 0.08, y - s * 0.25, s * 0.16, s * 0.25, s * 0.03); fill(ctx, hexc('7f5539'), OUT, 3)
+    for i, (w, yy) in enumerate([(0.55, 0.2), (0.45, 0.5), (0.33, 0.78)]):
+        ctx.new_path(); ctx.move_to(x - w * s, y - yy * s); ctx.line_to(x + w * s, y - yy * s); ctx.line_to(x, y - (yy + 0.42) * s); ctx.close_path()
+        fill(ctx, hexc('2d6a4f'), OUT, 3)
+        if snow:
+            ctx.new_path(); ctx.move_to(x - w * s * 0.35, y - (yy + 0.27) * s); ctx.line_to(x + w * s * 0.35, y - (yy + 0.27) * s); ctx.line_to(x, y - (yy + 0.42) * s); ctx.close_path()
+            fill(ctx, hexc('ffffff'))
+
+def shape(ctx, kind, x, y, s, color, rot=0.0, lw=None):
+    """kind: circle, square, triangle, rectangle, star, heart, oval"""
+    ctx.save(); ctx.translate(x, y); ctx.rotate(rot)
+    lw = lw or max(3, s * 0.06)
+    if kind == 'circle':
+        ctx.new_path(); ctx.arc(0, 0, s, 0, 2 * math.pi); fill(ctx, hexc(color), OUT, lw)
+    elif kind == 'square':
+        rrect(ctx, -s, -s, 2 * s, 2 * s, s * 0.08); fill(ctx, hexc(color), OUT, lw)
+    elif kind == 'rectangle':
+        rrect(ctx, -s * 0.65, -s * 1.1, s * 1.3, s * 2.2, s * 0.08); fill(ctx, hexc(color), OUT, lw)
+    elif kind == 'triangle':
+        ctx.new_path(); ctx.move_to(0, -s * 1.05); ctx.line_to(s * 1.15, s * 0.85); ctx.line_to(-s * 1.15, s * 0.85); ctx.close_path()
+        ctx.set_line_join(cairo.LINE_JOIN_ROUND); fill(ctx, hexc(color), OUT, lw)
+    elif kind == 'star':
+        ctx.restore(); star(ctx, x, y, s * 1.1, color, rot); return
+    elif kind == 'heart':
+        ctx.restore(); heart(ctx, x, y + s * 0.2, s * 1.3, color); return
+    elif kind == 'oval':
+        ctx.restore(); ellipse(ctx, x, y, s * 1.3, s * 0.8, hexc(color), rot=rot, lw=lw); return
+    ctx.restore()
+
+def finish_flags(ctx, x, y, h, t):
+    for sgn in (-1, 1):
+        rrect(ctx, x + sgn * h * 0.5 - h * 0.02, y - h, h * 0.04, h, h * 0.02); fill(ctx, hexc('8d6e63'), OUT, 3)
+    ctx.set_source_rgba(*hexc('e63946')); ctx.set_line_width(h * 0.04)
+    ctx.new_path(); ctx.move_to(x - h * 0.5, y - h * 0.92)
+    ctx.curve_to(x - h * 0.2, y - h * 0.82 + math.sin(t * 3) * 6, x + h * 0.2, y - h * 0.82, x + h * 0.5, y - h * 0.92); ctx.stroke()
+    for i in range(7):
+        px = x - h * 0.45 + i * h * 0.15
+        ctx.new_path(); ctx.move_to(px - h * 0.05, y - h * 0.9); ctx.line_to(px + h * 0.05, y - h * 0.9); ctx.line_to(px, y - h * 0.78 + math.sin(t * 4 + i) * 3); ctx.close_path()
+        fill(ctx, hexc(['ffd23f', '3a86ff', '52b043'][i % 3]), OUT, 2)
+
+def bush(ctx, x, y, s, berries=False):
+    ctx.new_path()
+    for dx, dy, r in [(-0.5, -0.3, 0.45), (0, -0.5, 0.55), (0.5, -0.3, 0.45)]:
+        ctx.new_sub_path(); ctx.arc(x + dx * s, y + dy * s, r * s, 0, 2 * math.pi)
+    ctx.set_source_rgba(*OUT); ctx.set_line_width(5); ctx.stroke_preserve(); ctx.set_source_rgba(*hexc('40916c')); ctx.fill()
+    if berries:
+        for dx, dy in [(-0.5, -0.4), (0.1, -0.7), (0.45, -0.35), (-0.1, -0.25)]:
+            circle(ctx, x + dx * s, y + dy * s, s * 0.07, hexc('e63946'), lw=2)
+
+def path_road(ctx, W, H, y0):
+    ctx.new_path(); ctx.move_to(0, y0); ctx.curve_to(W * 0.3, y0 - 20, W * 0.7, y0 + 20, W, y0 - 10)
+    ctx.line_to(W, y0 + H * 0.12); ctx.curve_to(W * 0.7, y0 + H * 0.13, W * 0.3, y0 + H * 0.1, 0, y0 + H * 0.12); ctx.close_path()
+    fill(ctx, hexc('e9c46a'), OUT, 4)
