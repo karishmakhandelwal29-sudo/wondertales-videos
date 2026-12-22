@@ -665,3 +665,252 @@ def path_road(ctx, W, H, y0):
     ctx.new_path(); ctx.move_to(0, y0); ctx.curve_to(W * 0.3, y0 - 20, W * 0.7, y0 + 20, W, y0 - 10)
     ctx.line_to(W, y0 + H * 0.12); ctx.curve_to(W * 0.7, y0 + H * 0.13, W * 0.3, y0 + H * 0.1, 0, y0 + H * 0.12); ctx.close_path()
     fill(ctx, hexc('e9c46a'), OUT, 4)
+
+# ================================================================ additions 2026-12-22
+def chameleon(ctx, x, y, s, t, color='52b043', talk=0, face=1, walk=0.0):
+    """Mo the chameleon. x,y = feet; s ~ body length. color = hex body colour."""
+    blink = (t + 1.1) % 3.6 < 0.12
+    body = hexc(color)
+    r, g, b, _ = body
+    dark = (r * 0.7, g * 0.7, b * 0.7, 1)
+    light = (min(1, r * 0.6 + 0.4), min(1, g * 0.6 + 0.4), min(1, b * 0.6 + 0.4), 1)
+    ctx.save(); ctx.translate(x, y); ctx.scale(face, 1)
+    # curly tail
+    ctx.new_path(); ctx.move_to(-s * 0.38, -s * 0.3)
+    ctx.curve_to(-s * 0.7, -s * 0.28, -s * 0.78, -s * 0.02, -s * 0.6, s * 0.0)
+    ctx.curve_to(-s * 0.45, s * 0.02, -s * 0.45, -s * 0.15, -s * 0.56, -s * 0.14)
+    ctx.set_line_cap(cairo.LINE_CAP_ROUND)
+    ctx.set_source_rgba(*OUT); ctx.set_line_width(s * 0.1); ctx.stroke_preserve()
+    ctx.set_source_rgba(*body); ctx.set_line_width(s * 0.075); ctx.stroke()
+    # legs
+    lg = math.sin(walk * 6) * s * 0.03
+    for i, lx in enumerate((-0.22, 0.2)):
+        d = lg if i == 0 else -lg
+        ctx.new_path(); ctx.move_to(lx * s, -s * 0.25); ctx.line_to(lx * s + d - s * 0.04, -s * 0.12); ctx.line_to(lx * s + d, 0)
+        ctx.set_source_rgba(*OUT); ctx.set_line_width(s * 0.075); ctx.stroke_preserve()
+        ctx.set_source_rgba(*dark); ctx.set_line_width(s * 0.05); ctx.stroke()
+        ellipse(ctx, lx * s + d, 0, s * 0.05, s * 0.025, dark, lw=s * 0.01)
+    # body
+    ctx.new_path(); ctx.move_to(-s * 0.42, -s * 0.28)
+    ctx.curve_to(-s * 0.35, -s * 0.6, s * 0.25, -s * 0.62, s * 0.36, -s * 0.36)
+    ctx.curve_to(s * 0.3, -s * 0.16, -s * 0.3, -s * 0.12, -s * 0.42, -s * 0.28); ctx.close_path()
+    fill(ctx, body, OUT, s * 0.018)
+    ellipse(ctx, 0, -s * 0.24, s * 0.26, s * 0.06, light, False)
+    for i in range(4):
+        circle(ctx, -s * 0.2 + i * s * 0.13, -s * 0.42 - math.sin(i) * s * 0.02, s * 0.03, dark, False)
+    # crest spikes
+    for i in range(5):
+        px = -s * 0.25 + i * s * 0.11
+        py = -s * 0.53 + abs(i - 2) * s * 0.015
+        ctx.new_path(); ctx.move_to(px - s * 0.04, py + s * 0.02); ctx.line_to(px, py - s * 0.05); ctx.line_to(px + s * 0.04, py + s * 0.02); ctx.close_path()
+        fill(ctx, dark, OUT, s * 0.008)
+    # head
+    hx, hy = s * 0.42, -s * 0.42
+    ctx.new_path(); ctx.move_to(s * 0.25, -s * 0.5)
+    ctx.curve_to(s * 0.35, -s * 0.66, s * 0.62, -s * 0.56, s * 0.64, -s * 0.38)
+    ctx.curve_to(s * 0.62, -s * 0.26, s * 0.38, -s * 0.24, s * 0.28, -s * 0.3); ctx.close_path()
+    fill(ctx, body, OUT, s * 0.018)
+    # big eye turret
+    circle(ctx, hx, hy - s * 0.06, s * 0.1, light, lw=s * 0.015)
+    if blink:
+        ctx.set_source_rgba(*OUT); ctx.set_line_width(s * 0.015)
+        ctx.new_path(); ctx.arc(hx, hy - s * 0.06, s * 0.05, 0.2, math.pi - 0.2); ctx.stroke()
+    else:
+        circle(ctx, hx + s * 0.02 + math.sin(t * 0.9) * s * 0.015, hy - s * 0.06, s * 0.045, hexc('2b2033'), False)
+        circle(ctx, hx + s * 0.035, hy - s * 0.08, s * 0.015, hexc('ffffff'), False)
+    circle(ctx, s * 0.55, -s * 0.36, s * 0.025, hexc('ff8fab', 0.7), False)
+    # mouth
+    ctx.set_source_rgba(*OUT); ctx.set_line_width(s * 0.014); ctx.set_line_cap(cairo.LINE_CAP_ROUND)
+    if talk > 0.05:
+        ellipse(ctx, s * 0.56, -s * 0.3, s * 0.035, s * 0.012 + s * 0.025 * talk, hexc('c9184a'), lw=s * 0.01)
+    else:
+        ctx.new_path(); ctx.move_to(s * 0.47, -s * 0.31); ctx.curve_to(s * 0.52, -s * 0.28, s * 0.58, -s * 0.28, s * 0.62, -s * 0.32); ctx.stroke()
+    ctx.restore()
+
+def bee(ctx, x, y, s, t, talk=0, face=1, wing=True):
+    """Friendly bee. x,y = body centre; s ~ body length."""
+    blink = (t + 0.5) % 3.2 < 0.12
+    ctx.save(); ctx.translate(x, y); ctx.scale(face, 1)
+    fl = 0.4 + 0.6 * abs(math.sin(t * 30)) if wing else 0.8
+    for dx in (-0.08, 0.1):
+        ctx.save(); ctx.translate(dx * s, -s * 0.3); ctx.scale(1, fl)
+        ellipse(ctx, 0, -s * 0.18, s * 0.17, s * 0.24, hexc('e0f7ff', 0.85), lw=s * 0.02); ctx.restore()
+    # stinger-free round body with stripes
+    ctx.save(); ctx.new_path(); ctx.scale(1, 1)
+    ellipse(ctx, 0, 0, s * 0.45, s * 0.33, hexc('ffd23f'), lw=s * 0.03)
+    ctx.new_path(); ctx.save(); ctx.scale(s * 0.45, s * 0.33); ctx.arc(0, 0, 1, 0, 2 * math.pi); ctx.restore(); ctx.clip()
+    for sx in (-0.22, 0.02):
+        ctx.rectangle(sx * s, -s, s * 0.12, 2 * s); ctx.set_source_rgba(*hexc('3b2a4a')); ctx.fill()
+    ctx.restore()
+    ctx.new_path(); ctx.save(); ctx.scale(s * 0.45, s * 0.33); ctx.arc(0, 0, 1, 0, 2 * math.pi); ctx.restore()
+    ctx.set_source_rgba(*OUT); ctx.set_line_width(s * 0.03); ctx.stroke()
+    # head
+    hx = s * 0.42
+    circle(ctx, hx, -s * 0.05, s * 0.22, hexc('ffd23f'), lw=s * 0.025)
+    ctx.set_source_rgba(*OUT); ctx.set_line_width(s * 0.025); ctx.set_line_cap(cairo.LINE_CAP_ROUND)
+    for d in (-0.07, 0.07):
+        ctx.new_path(); ctx.move_to(hx + d * s, -s * 0.24); ctx.curve_to(hx + d * s * 1.5, -s * 0.4, hx + d * s * 2.5, -s * 0.42, hx + d * s * 2.6, -s * 0.45); ctx.stroke()
+        circle(ctx, hx + d * s * 2.6, -s * 0.46, s * 0.035, hexc('3b2a4a'), False)
+    _eyes(ctx, hx + s * 0.03, -s * 0.08, s * 0.7, blink, 'happy')
+    circle(ctx, hx + s * 0.16, -s * 0.0, s * 0.03, hexc('ff8fab', 0.7), False)
+    _mouth(ctx, hx + s * 0.03, -s * 0.0, s * 0.7, 'happy', talk)
+    ctx.restore()
+
+def honeycomb(ctx, x, y, r, cols, rows, fill_fn=None):
+    """grid of hexagons; fill_fn(i,j) -> (hexcolor, alpha) or None"""
+    w = r * math.sqrt(3)
+    for j in range(rows):
+        for i in range(cols):
+            cx = x + i * w + (w / 2 if j % 2 else 0); cy = y + j * r * 1.5
+            ctx.new_path()
+            for k in range(6):
+                a = math.pi / 6 + k * math.pi / 3
+                ctx.line_to(cx + math.cos(a) * r, cy + math.sin(a) * r)
+            ctx.close_path()
+            c = fill_fn(i, j) if fill_fn else ('f6d365', 1.0)
+            fill(ctx, hexc(c[0], c[1]), hexc('b5838d'), max(2, r * 0.1))
+
+def hive(ctx, x, y, s):
+    """garden beehive box (keeper's hive) on legs. x,y = ground centre."""
+    for dx in (-0.3, 0.3):
+        rrect(ctx, x + dx * s - s * 0.04, y - s * 0.25, s * 0.08, s * 0.25, s * 0.02); fill(ctx, hexc('8d6e63'), OUT, 3)
+    for k, c in enumerate(['f4a261', 'e9c46a', 'f4a261']):
+        rrect(ctx, x - s * 0.45, y - s * 0.25 - (k + 1) * s * 0.28, s * 0.9, s * 0.28, s * 0.03); fill(ctx, hexc(c), OUT, 4)
+    ctx.new_path(); ctx.move_to(x - s * 0.55, y - s * 1.09); ctx.line_to(x + s * 0.55, y - s * 1.09); ctx.line_to(x, y - s * 1.35); ctx.close_path()
+    fill(ctx, hexc('e76f51'), OUT, 4)
+    rrect(ctx, x - s * 0.14, y - s * 0.37, s * 0.28, s * 0.08, s * 0.04); fill(ctx, hexc('3b2a4a'))
+
+def frog(ctx, x, y, s, t, talk=0, face=1, hop=0.0, color='6cc551'):
+    """Freddie the frog. x,y = feet (sitting); s ~ width. hop 0..1 stretches legs."""
+    blink = (t + 0.9) % 3.4 < 0.12
+    g = hexc(color); belly = hexc('d8f3b8')
+    ctx.save(); ctx.translate(x, y); ctx.scale(face, 1)
+    # back legs
+    for sgn in (-1, 1):
+        if hop > 0.05:
+            ellipse(ctx, sgn * s * 0.32, s * 0.05 * hop, s * 0.1, s * 0.22 * (0.6 + hop), g, rot=sgn * 0.5)
+            ellipse(ctx, sgn * s * 0.38, s * 0.22 * hop + s * 0.02, s * 0.14, s * 0.05, g)
+        else:
+            ellipse(ctx, sgn * s * 0.33, -s * 0.12, s * 0.2, s * 0.14, g)
+            ellipse(ctx, sgn * s * 0.42, -s * 0.01, s * 0.16, s * 0.05, g)
+    ellipse(ctx, 0, -s * 0.25, s * 0.38, s * 0.27, g, lw=s * 0.02)
+    ellipse(ctx, 0, -s * 0.19, s * 0.24, s * 0.17, belly, False)
+    for sgn in (-1, 1):
+        ellipse(ctx, sgn * s * 0.15, -s * 0.03, s * 0.08, s * 0.04, g)
+    # eyes on top
+    for sgn in (-1, 1):
+        ex, ey = sgn * s * 0.18, -s * 0.5
+        circle(ctx, ex, ey, s * 0.12, g, lw=s * 0.02)
+        circle(ctx, ex, ey, s * 0.085, hexc('ffffff'), False)
+        if blink:
+            ctx.set_source_rgba(*OUT); ctx.set_line_width(s * 0.02)
+            ctx.new_path(); ctx.arc(ex, ey, s * 0.05, 0.2, math.pi - 0.2); ctx.stroke()
+        else:
+            circle(ctx, ex + s * 0.01, ey + s * 0.01, s * 0.05, hexc('2b2033'), False)
+            circle(ctx, ex + s * 0.025, ey - s * 0.01, s * 0.017, hexc('ffffff'), False)
+    for sgn in (-1, 1):
+        circle(ctx, sgn * s * 0.24, -s * 0.3, s * 0.04, hexc('ff8fab', 0.6), False)
+    ctx.set_source_rgba(*OUT); ctx.set_line_width(s * 0.02); ctx.set_line_cap(cairo.LINE_CAP_ROUND)
+    if talk > 0.05:
+        ellipse(ctx, 0, -s * 0.3, s * 0.1, s * 0.02 + s * 0.05 * talk, hexc('c9184a'), lw=s * 0.015)
+    else:
+        ctx.new_path(); ctx.arc(0, -s * 0.42, s * 0.16, 0.6, math.pi - 0.6); ctx.stroke()
+    ctx.restore()
+
+def lily_pad(ctx, x, y, s, flower_col=None):
+    ctx.new_path(); ctx.save(); ctx.translate(x, y); ctx.scale(s, s * 0.35)
+    ctx.arc(0, 0, 1, 0.25, 2 * math.pi - 0.05); ctx.line_to(0, 0); ctx.close_path(); ctx.restore()
+    fill(ctx, hexc('40916c'), OUT, 3)
+    ctx.set_source_rgba(*hexc('2d6a4f')); ctx.set_line_width(2)
+    for a in (2.0, 3.0, 4.2, 5.2):
+        ctx.new_path(); ctx.move_to(x, y); ctx.line_to(x + math.cos(a) * s * 0.8, y + math.sin(a) * s * 0.28); ctx.stroke()
+    if flower_col:
+        for i in range(6):
+            a = i * math.pi / 3
+            ellipse(ctx, x - s * 0.4 + math.cos(a) * s * 0.12, y - s * 0.12 + math.sin(a) * s * 0.06, s * 0.1, s * 0.05, hexc(flower_col), rot=a, lw=2)
+        circle(ctx, x - s * 0.4, y - s * 0.12, s * 0.05, hexc('ffd23f'), lw=2)
+
+def sunflower(ctx, x, y, s, grow=1.0, t=0):
+    """grow 0..1: 0 = seed in soil, 0.15 sprout, 0.5 tall stem with bud, 1 full flower. s ~ full height."""
+    if grow <= 0.02:
+        ellipse(ctx, x, y - s * 0.02, s * 0.03, s * 0.02, hexc('6b4226')); return
+    h = s * clamp(grow / 0.8) * 0.9
+    sway = math.sin(t * 1.5) * s * 0.01
+    ctx.set_source_rgba(*OUT); ctx.set_line_width(max(4, s * 0.035)); ctx.set_line_cap(cairo.LINE_CAP_ROUND)
+    ctx.new_path(); ctx.move_to(x, y); ctx.curve_to(x, y - h * 0.5, x + sway, y - h * 0.7, x + sway, y - h); ctx.stroke_preserve()
+    ctx.set_source_rgba(*hexc('4caf50')); ctx.set_line_width(max(2, s * 0.022)); ctx.stroke()
+    nleaf = 1 if grow < 0.3 else (2 if grow < 0.55 else 4)
+    for k in range(nleaf):
+        sgn = -1 if k % 2 == 0 else 1
+        ly = y - h * (0.85 if nleaf == 1 else 0.25 + k * 0.17)
+        ls = s * (0.06 if grow < 0.3 else 0.1)
+        ellipse(ctx, x + sgn * ls * 0.9, ly, ls, ls * 0.45, hexc('52b043'), rot=sgn * -0.5, lw=3)
+    if grow > 0.45:
+        bloom = clamp((grow - 0.6) / 0.4)
+        cx, cy = x + sway, y - h
+        if bloom <= 0.01:
+            ellipse(ctx, cx, cy, s * 0.05, s * 0.07, hexc('52b043'), lw=3)
+        else:
+            pr = s * (0.06 + 0.09 * bloom)
+            for i in range(14):
+                a = i * 2 * math.pi / 14 + t * 0.1
+                ellipse(ctx, cx + math.cos(a) * pr * 1.25, cy + math.sin(a) * pr * 1.25, pr * 0.6, pr * 0.24, hexc('ffd23f'), rot=a, lw=2)
+            circle(ctx, cx, cy, pr * 0.85, hexc('7f5539'), lw=3)
+            for i in range(8):
+                a = i * 2.4
+                circle(ctx, cx + math.cos(a) * pr * 0.45 * (i / 8), cy + math.sin(a) * pr * 0.45 * (i / 8), pr * 0.07, hexc('5a3a22'), False)
+            if bloom > 0.8:
+                for sgn in (-1, 1):
+                    circle(ctx, cx + sgn * pr * 0.3, cy - pr * 0.1, pr * 0.08, hexc('2b2033'), False)
+                ctx.set_source_rgba(*hexc('2b2033')); ctx.set_line_width(max(2, pr * 0.06))
+                ctx.new_path(); ctx.arc(cx, cy + pr * 0.05, pr * 0.3, 0.4, math.pi - 0.4); ctx.stroke()
+
+def soil_mound(ctx, x, y, w):
+    ctx.new_path(); ctx.move_to(x - w / 2, y); ctx.curve_to(x - w * 0.3, y - w * 0.18, x + w * 0.3, y - w * 0.18, x + w / 2, y); ctx.close_path()
+    fill(ctx, hexc('8d5a3b'), OUT, 4)
+    for i in range(5):
+        circle(ctx, x - w * 0.3 + i * w * 0.15, y - w * 0.05 - (i % 2) * w * 0.03, w * 0.012, hexc('5a3a22'), False)
+
+def watering_can(ctx, x, y, s, tilt=0.0, pour=False, t=0):
+    """x,y = bottom centre of can; tilt in radians (positive tips spout right/down)."""
+    ctx.save(); ctx.translate(x, y); ctx.rotate(tilt)
+    rrect(ctx, -s * 0.35, -s * 0.55, s * 0.7, s * 0.55, s * 0.08); fill(ctx, hexc('4cc9f0'), OUT, 4)
+    ctx.new_path(); ctx.move_to(s * 0.3, -s * 0.18); ctx.line_to(s * 0.75, -s * 0.62); ctx.line_to(s * 0.8, -s * 0.55); ctx.line_to(s * 0.34, -s * 0.06); ctx.close_path()
+    fill(ctx, hexc('4cc9f0'), OUT, 4)
+    ellipse(ctx, s * 0.8, -s * 0.6, s * 0.06, s * 0.1, hexc('3a86ff'), rot=-0.8, lw=3)
+    ctx.new_path(); ctx.arc(-s * 0.05, -s * 0.55, s * 0.25, math.pi, 2 * math.pi)
+    ctx.set_source_rgba(*OUT); ctx.set_line_width(s * 0.08); ctx.stroke_preserve(); ctx.set_source_rgba(*hexc('3a86ff')); ctx.set_line_width(s * 0.05); ctx.stroke()
+    if pour:
+        for i in range(6):
+            ph = (t * 2.5 + i / 6) % 1
+            dx = s * 0.85 + ph * s * 0.15; dy = -s * 0.55 + ph * s * 0.9
+            ctx.save(); ctx.translate(dx, dy); ctx.rotate(-tilt)
+            raindrop(ctx, 0, 0, s * 0.05); ctx.restore()
+    ctx.restore()
+
+def raindrop(ctx, x, y, s, a=1.0):
+    ctx.new_path(); ctx.move_to(x, y - s * 1.4)
+    ctx.curve_to(x + s * 0.2, y - s * 0.8, x + s, y - s * 0.2, x + s * 0.8, y + s * 0.4)
+    ctx.curve_to(x + s * 0.5, y + s * 1.1, x - s * 0.5, y + s * 1.1, x - s * 0.8, y + s * 0.4)
+    ctx.curve_to(x - s, y - s * 0.2, x - s * 0.2, y - s * 0.8, x, y - s * 1.4); ctx.close_path()
+    fill(ctx, hexc('4cc9f0', a), hexc('3b2a4a', 0.6 * a), max(1.5, s * 0.12))
+
+def rain_cloud(ctx, x, y, s, t, rain=True, drops_h=300):
+    if rain:
+        for i in range(9):
+            ph = (t * 1.6 + i * 0.37) % 1
+            raindrop(ctx, x + (i - 4) * s * 0.22, y + s * 0.4 + ph * drops_h, s * 0.06, 1 - ph * 0.5)
+    ctx.new_path()
+    for dx, dy, r in [(-0.9, 0.15, 0.55), (-0.35, -0.2, 0.7), (0.35, -0.1, 0.65), (0.9, 0.18, 0.5), (0, 0.25, 0.6)]:
+        ctx.new_sub_path(); ctx.arc(x + dx * s, y + dy * s, r * s, 0, 2 * math.pi)
+    ctx.set_source_rgba(*hexc('3b2a4a', 0.6)); ctx.set_line_width(s * 0.1); ctx.stroke_preserve()
+    ctx.set_source_rgba(*hexc('b8c4d6')); ctx.fill()
+    for sgn in (-1, 1):
+        circle(ctx, x + sgn * s * 0.25, y + s * 0.05, s * 0.06, hexc('2b2033'), False)
+    ctx.set_source_rgba(*hexc('2b2033')); ctx.set_line_width(s * 0.05); ctx.set_line_cap(cairo.LINE_CAP_ROUND)
+    ctx.new_path(); ctx.arc(x, y + s * 0.12, s * 0.15, 0.4, math.pi - 0.4); ctx.stroke()
+
+def rainbow(ctx, cx, cy, r, w, cols=('e63946', 'fb8500', 'ffd23f', '52b043', '3a86ff', '9d4edd'), upto=6, a=1.0):
+    for i, c in enumerate(cols[:upto]):
+        ctx.new_path(); ctx.arc(cx, cy, r - i * w, math.pi, 2 * math.pi)
+        ctx.set_source_rgba(*hexc(c, a)); ctx.set_line_width(w); ctx.stroke()
