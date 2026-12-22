@@ -58,3 +58,4 @@ Never delete a videos/ folder that still has an item listed here.
 
 ## Uploaded
 - 2026-12-22 16:00 IST: Waddle, Waddle, Little Pip - https://www.youtube.com/watch?v=rLXBIz21iG8
+- 2026-12-22 19:00 IST: Why Do We Have Day and Night? - https://www.youtube.com/watch?v=Nt-goLcWTFw
