@@ -5,15 +5,7 @@ Karishma approved all items here and chose auto-posting. Each daily run uploads 
 Never delete a videos/ folder that still has an item listed here.
 
 ## Approved, waiting
-1. path: videos/2026-12-21/WonderTales_Build_a_House_with_Shapes_Short_EN.mp4
-   title: Build a House with Shapes! 🏠 Square, Triangle, Rectangle, Circle
-   description: |
-     Hoot hoot! Ollie the Owl builds a house, one shape at a time.
-     Learn the square, triangle, rectangle and circle, and count their sides!
-     #Shapes #LearnShapes #Preschool #KidsLearning #Shorts
-   tags: shapes for kids, learn shapes, square, triangle, rectangle, circle, preschool learning, toddler learning, kids shorts, WonderTales Kids
-   category_id: 27
-2. path: videos/2026-12-21/WonderTales_Slow_and_Steady_Tortoise_and_Bunny_EN.mp4
+1. path: videos/2026-12-21/WonderTales_Slow_and_Steady_Tortoise_and_Bunny_EN.mp4
    title: Slow and Steady: Tortoise and Bunny 🐢 | Kids Story About Never Giving Up
    description: |
      Bunny is the fastest hopper in the valley, and Tortoise takes one little step at a time.
@@ -22,7 +14,7 @@ Never delete a videos/ folder that still has an item listed here.
      #KidsStories #MoralStory #BedtimeStory #StoriesForKids #WonderTalesKids
    tags: kids story, moral story, tortoise and hare, slow and steady, never give up, bedtime story, stories for kids, animated story, preschool, WonderTales Kids
    category_id: 1
-3. path: videos/2026-12-22/WonderTales_How_Do_Bees_Make_Honey_Short_EN.mp4
+2. path: videos/2026-12-22/WonderTales_How_Do_Bees_Make_Honey_Short_EN.mp4
    title: How Do Bees Make Honey? 🐝 Fun Nature Facts for Kids
    description: |
      Buzz! Bizzy the Bee shows how bees turn flower nectar into sweet honey.
@@ -30,7 +22,7 @@ Never delete a videos/ folder that still has an item listed here.
      #FunFacts #Bees #ScienceForKids #NatureForKids #Shorts
    tags: how do bees make honey, bees for kids, honey bees, nature facts, science for kids, fun facts for kids, kids shorts, preschool science, WonderTales Kids
    category_id: 27
-4. path: videos/2026-12-22/WonderTales_Colours_with_Mo_the_Chameleon_EN.mp4
+3. path: videos/2026-12-22/WonderTales_Colours_with_Mo_the_Chameleon_EN.mp4
    title: Colours with Mo the Chameleon 🦎 | Learn Colours for Kids
    description: |
      Mo the Chameleon plays a pretend colour game in the garden!
@@ -38,7 +30,7 @@ Never delete a videos/ folder that still has an item listed here.
      #LearnColours #ColoursForKids #Preschool #KidsLearning #WonderTalesKids
    tags: learn colours, colours for kids, colors for toddlers, rainbow colours, preschool learning, toddler learning, chameleon, kids learning video, WonderTales Kids
    category_id: 27
-5. path: videos/2026-12-22/WonderTales_Hop_Hop_Freddie_Frog_Rhyme_Short_EN.mp4
+4. path: videos/2026-12-22/WonderTales_Hop_Hop_Freddie_Frog_Rhyme_Short_EN.mp4
    title: Hop, Hop, Freddie Frog! 🐸 Pond Rhyme for Kids
    description: |
      Hop left, hop right, and count the lily pads with Freddie the Frog!
@@ -46,7 +38,7 @@ Never delete a videos/ folder that still has an item listed here.
      #KidsRhymes #FrogRhyme #RhymesForKids #Preschool #Shorts
    tags: kids rhymes, frog rhyme, rhymes for kids, preschool rhyme, counting rhyme, tadpole to frog, pond animals, kids shorts, WonderTales Kids
    category_id: 1
-6. path: videos/2026-12-22/WonderTales_Bunnys_Little_Seed_Patience_Story_EN.mp4
+5. path: videos/2026-12-22/WonderTales_Bunnys_Little_Seed_Patience_Story_EN.mp4
    title: Bunny's Little Seed 🌻 | Kids Story About Patience
    description: |
      Bunny plants a tiny seed and wants it to grow RIGHT NOW!
@@ -59,3 +51,4 @@ Never delete a videos/ folder that still has an item listed here.
 ## Uploaded
 - 2026-12-22 16:00 IST: Waddle, Waddle, Little Pip - https://www.youtube.com/watch?v=rLXBIz21iG8
 - 2026-12-22 19:00 IST: Why Do We Have Day and Night? - https://www.youtube.com/watch?v=Nt-goLcWTFw
+- 2026-12-23 19:00 IST: Build a House with Shapes! - https://www.youtube.com/watch?v=SOk_habnXMk
