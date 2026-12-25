@@ -326,7 +326,7 @@ def voice(name):
         _voices[name] = PiperVoice.load(os.path.join(VOICE_DIR, name + ".onnx"))
     return _voices[name]
 
-VOICES = {'en': 'en_US-amy-medium', 'en_m': 'en_US-ryan-medium', 'hi': 'hi_IN-priyamvada-medium', 'hi_m': 'hi_IN-pratham-medium'}
+VOICES = {'en': 'en_US-hfc_female-medium', 'en_m': 'en_US-ryan-medium', 'hi': 'hi_IN-priyamvada-medium', 'hi_m': 'hi_IN-pratham-medium'}
 
 def tts(txt, lang='en', speed=1.12):
     from piper import SynthesisConfig
