@@ -1,5 +1,11 @@
 # WonderTales Kids - topics used (don't repeat)
 
+> KARISHMA'S FEEDBACK (2026-12-25): she didn't like the videos so far - voice robotic, stories/topics boring, drawings basic.
+> - Voice: she picked en_US-hfc_female-medium (engine default 'en'; wt.py downloads it automatically if missing).
+> - Stories: livelier - humour, surprise, funny sound words, characters talking to each other, a small problem kids can guess, a silly ending. Less lecture-style.
+> - Drawings: richer - outlines, soft shading, expressive faces, fuller backgrounds, camera zooms/pans.
+> - backlog.md "On hold" items must NOT be uploaded unless she says so.
+
 ## 2026-12-20
 - Story: Bunny Shares the Apple (sharing) - meadow, Bunny + Squirrel
 - Fact Short: Why Is the Sky Blue?

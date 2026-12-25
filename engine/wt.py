@@ -323,6 +323,14 @@ _voices = {}
 def voice(name):
     if name not in _voices:
         from piper import PiperVoice
+        path = os.path.join(VOICE_DIR, name + ".onnx")
+        if not os.path.exists(path):  # fetch a missing piper voice (e.g. en_US-hfc_female-medium)
+            import urllib.request
+            lang_full, spk, q = name.split('-')
+            base = f"https://huggingface.co/rhasspy/piper-voices/resolve/main/{lang_full.split('_')[0]}/{lang_full}/{spk}/{q}/{name}"
+            os.makedirs(VOICE_DIR, exist_ok=True)
+            for ext in ('.onnx', '.onnx.json'):
+                urllib.request.urlretrieve(base + ext, path[:-5] + ext)
         _voices[name] = PiperVoice.load(os.path.join(VOICE_DIR, name + ".onnx"))
     return _voices[name]
 
