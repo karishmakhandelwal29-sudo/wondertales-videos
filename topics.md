@@ -23,3 +23,6 @@
 - Fact Short: How Do Bees Make Honey? (nectar, honey stomach, six-sided wax cells, fanning wings, wax caps, pollen helps flowers make seeds) - flower meadow + garden hive; new character Bizzy the Bee
 - Story (long): Bunny's Little Seed (patience: good things take time; sharing seeds) - hillside burrow garden, sunflower grows; Bunny + Squirrel, smiling rain cloud
 - Rhyme Short: Hop, Hop, Freddie Frog! (hopping left/right, counting pads 1-3, tadpole to frog) - sunset pond, lily pads; new character Freddie the Frog
+
+## 2026-12-26
+- Rhyme (long, 2:18): Ellie's Splashy Bath Time! (elephant bath: trunk slurp + shower, sprinkles Birdie, sprays Hippo; guess-what moment; silly ending rolling in mud; fact: mud works like sunscreen for elephants) - golden savanna waterhole with acacias; new characters Ellie the Elephant, Birdie, Hippo; 3 voices (hfc_female narrator, amy Birdie, ryan Hippo); BPM 80, music seed 26, key 65, mood bounce. First video made after Karishma's 12-25 feedback: shaded drawings, camera zoom/pan, sound-word pops.
