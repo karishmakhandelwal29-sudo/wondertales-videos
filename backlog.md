@@ -34,6 +34,10 @@ Never delete a videos/ folder that still has an item listed here.
    tags: kids story, moral story, patience story, bunny story, sunflower, bedtime story, stories for kids, animated story, preschool, WonderTales Kids
    category_id: 1
 
+## Not approved yet (sent to Karishma, waiting for her yes)
+- path: videos/2026-12-26/WonderTales_Ellies_Splashy_Bath_Time_Elephant_Rhyme_EN.mp4 (long rhyme "Ellie's Splashy Bath Time!")
+- path: videos/2026-12-27/WonderTales_Guess_the_Baby_Animal_Short_EN.mp4 (learning Short "Guess the Baby Animal!")
+
 ## Uploaded
 - 2026-12-22 16:00 IST: Waddle, Waddle, Little Pip - https://www.youtube.com/watch?v=rLXBIz21iG8
 - 2026-12-22 19:00 IST: Why Do We Have Day and Night? - https://www.youtube.com/watch?v=Nt-goLcWTFw

@@ -26,3 +26,6 @@
 
 ## 2026-12-26
 - Rhyme (long, 2:18): Ellie's Splashy Bath Time! (elephant bath: trunk slurp + shower, sprinkles Birdie, sprays Hippo; guess-what moment; silly ending rolling in mud; fact: mud works like sunscreen for elephants) - golden savanna waterhole with acacias; new characters Ellie the Elephant, Birdie, Hippo; 3 voices (hfc_female narrator, amy Birdie, ryan Hippo); BPM 80, music seed 26, key 65, mood bounce. First video made after Karishma's 12-25 feedback: shaded drawings, camera zoom/pan, sound-word pops.
+
+## 2026-12-27
+- Learning Short (0:54): Guess the Baby Animal! (lamb, chick, kitten, joey; mama asks "Where's my baby?", baby hides in a rustling bush, kids guess, baby pops out; twist: kangaroo's baby is in the pouch; Squirrel cameo "I'm not a baby, just playing hide-and-seek"; 2x2 review cards) - farm meadow, barn, cottage garden, red-rock outback; new characters Mama Sheep + lamb, Hen + chick, Mama Cat + kitten, Mama Kangaroo + joey; voices hfc_female narrator, amy mamas, ryan Squirrel; music seed 27, key 62, mood happy, BPM 104.
