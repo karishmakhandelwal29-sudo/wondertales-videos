@@ -37,6 +37,7 @@ Never delete a videos/ folder that still has an item listed here.
 ## Not approved yet (sent to Karishma, waiting for her yes)
 - path: videos/2026-12-26/WonderTales_Ellies_Splashy_Bath_Time_Elephant_Rhyme_EN.mp4 (long rhyme "Ellie's Splashy Bath Time!")
 - path: videos/2026-12-27/WonderTales_Guess_the_Baby_Animal_Short_EN.mp4 (learning Short "Guess the Baby Animal!")
+- path: videos/2026-12-28/WonderTales_Bunnys_Big_Snowman_Teamwork_Story_EN.mp4 (long story "Bunny's Big Snowman", category 1)
 
 ## Uploaded
 - 2026-12-22 16:00 IST: Waddle, Waddle, Little Pip - https://www.youtube.com/watch?v=rLXBIz21iG8
