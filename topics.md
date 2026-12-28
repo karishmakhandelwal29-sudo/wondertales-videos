@@ -29,3 +29,6 @@
 
 ## 2026-12-27
 - Learning Short (0:54): Guess the Baby Animal! (lamb, chick, kitten, joey; mama asks "Where's my baby?", baby hides in a rustling bush, kids guess, baby pops out; twist: kangaroo's baby is in the pouch; Squirrel cameo "I'm not a baby, just playing hide-and-seek"; 2x2 review cards) - farm meadow, barn, cottage garden, red-rock outback; new characters Mama Sheep + lamb, Hen + chick, Mama Cat + kitten, Mama Kangaroo + joey; voices hfc_female narrator, amy mamas, ryan Squirrel; music seed 27, key 62, mood happy, BPM 104.
+
+## 2026-12-28
+- Story (long, 1:39): Bunny's Big Snowman (teamwork; it's okay to ask for help) - Bunny wants to build the biggest snowman "all by myself", rolls a giant base, can't lift the head ball (wobble... PLOP into soft snow, snowy hat), kids asked what Bunny should do, asks friends, 1-2-3 LIFT together, pebble eyes + stick arms, silly ending: Bunny eats the carrot nose, pinecone nose instead - snowy meadow with Bunny's cottage and pines, falling snow; first full video in the wt_rich style; new characters Toby the Fox cub, Ruby the Robin; voices hfc_female narrator, amy Bunny, ryan Toby, amy pitched-up Ruby; music seed 28, key 64, mood calm, BPM 96.
