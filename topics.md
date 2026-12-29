@@ -32,3 +32,6 @@
 
 ## 2026-12-28
 - Story (long, 1:39): Bunny's Big Snowman (teamwork; it's okay to ask for help) - Bunny wants to build the biggest snowman "all by myself", rolls a giant base, can't lift the head ball (wobble... PLOP into soft snow, snowy hat), kids asked what Bunny should do, asks friends, 1-2-3 LIFT together, pebble eyes + stick arms, silly ending: Bunny eats the carrot nose, pinecone nose instead - snowy meadow with Bunny's cottage and pines, falling snow; first full video in the wt_rich style; new characters Toby the Fox cub, Ruby the Robin; voices hfc_female narrator, amy Bunny, ryan Toby, amy pitched-up Ruby; music seed 28, key 64, mood calm, BPM 96.
+
+## 2026-12-29
+- Fun Fact Short (0:55): Octopus Fun Facts! (8 arms counted 1-8 with glowing arms; guess how many hearts: 3; octopus blood is blue; changes colour to hide on a rock, "Can you spot her?", peekaboo; arms can taste, "Mmm! Salty!"; silly ending: eight high fives for Finn who only has two fins; 2x2 recap cards) - bright coral reef, sand, seaweed, light rays, bubbles; new characters Opal the Octopus, Finn the little fish; voices hfc_female narrator, amy Opal, ryan pitched-up Finn; music seed 29, key 67, mood dreamy, BPM 92.
