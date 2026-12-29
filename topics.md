@@ -5,6 +5,9 @@
 > - Stories: livelier - humour, surprise, funny sound words, characters talking to each other, a small problem kids can guess, a silly ending. Less lecture-style.
 > - Drawings: richer - outlines, soft shading, expressive faces, fuller backgrounds, camera zooms/pans.
 > - backlog.md "On hold" items must NOT be uploaded unless she says so.
+> KARISHMA'S FEEDBACK (2026-12-29): sound words like "mmm", "hmm", "ooh" must SOUND like the real sound, not be read out as letters ("m m m").
+> - Never pass bare sound words ("Mmm!", "Hmm...", "Brrr", "Zzz") to piper TTS: it spells them. Either synthesize the sound in code (e.g. a hummed "mmm" = voiced tone with a pitch glide and soft harmonics, mixed in at the right time) or say a real word that piper pronounces well ("Yum!", "Ooh!", "Wow!"), and check by listening/transcribing the TTS clip. The caption and pop-word can still show "Mmm!".
+> - Also: she asked for the octopus Short to be cut to its first 30 seconds; shorter Shorts (about 30 s) are fine.
 
 ## 2026-12-20
 - Story: Bunny Shares the Apple (sharing) - meadow, Bunny + Squirrel

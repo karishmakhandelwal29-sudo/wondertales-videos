@@ -5,7 +5,14 @@ Karishma approved all items here and chose auto-posting. Each daily run uploads 
 Never delete a videos/ folder that still has an item listed here.
 
 ## Approved, waiting
-(none)
+1. path: videos/2026-12-29/WonderTales_Octopus_Fun_Facts_Short_30s_EN.mp4 (approved 2026-12-29: Karishma asked to publish only the first 30 seconds)
+   title: Octopus Fun Facts! 🐙 8 Arms, 3 Hearts & Blue Blood
+   description: |
+     Meet Opal the Octopus! Count her eight arms and guess how many hearts she has.
+     Then find out what colour octopus blood is!
+     #OctopusFacts #FunFactsForKids #SeaAnimals #KidsLearning #Shorts
+   tags: octopus facts, fun facts for kids, sea animals for kids, ocean animals, octopus for kids, counting to 8, preschool learning, kids science, kids shorts, WonderTales Kids
+   category_id: 27
 
 ## On hold (Karishma, 2026-12-25: not happy with drawings, voice and stories; do NOT upload these unless she says so)
 1. path: videos/2026-12-22/WonderTales_Colours_with_Mo_the_Chameleon_EN.mp4
@@ -38,7 +45,6 @@ Never delete a videos/ folder that still has an item listed here.
 - path: videos/2026-12-26/WonderTales_Ellies_Splashy_Bath_Time_Elephant_Rhyme_EN.mp4 (long rhyme "Ellie's Splashy Bath Time!")
 - path: videos/2026-12-27/WonderTales_Guess_the_Baby_Animal_Short_EN.mp4 (learning Short "Guess the Baby Animal!")
 - path: videos/2026-12-28/WonderTales_Bunnys_Big_Snowman_Teamwork_Story_EN.mp4 (long story "Bunny's Big Snowman", category 1)
-- path: videos/2026-12-29/WonderTales_Octopus_Fun_Facts_Short_EN.mp4 (fun-fact Short "Octopus Fun Facts!", category 27)
 
 ## Uploaded
 - 2026-12-22 16:00 IST: Waddle, Waddle, Little Pip - https://www.youtube.com/watch?v=rLXBIz21iG8
