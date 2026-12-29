@@ -5,14 +5,7 @@ Karishma approved all items here and chose auto-posting. Each daily run uploads 
 Never delete a videos/ folder that still has an item listed here.
 
 ## Approved, waiting
-1. path: videos/2026-12-29/WonderTales_Octopus_Fun_Facts_Short_30s_EN.mp4 (approved 2026-12-29: Karishma asked to publish only the first 30 seconds)
-   title: Octopus Fun Facts! 🐙 8 Arms, 3 Hearts & Blue Blood
-   description: |
-     Meet Opal the Octopus! Count her eight arms and guess how many hearts she has.
-     Then find out what colour octopus blood is!
-     #OctopusFacts #FunFactsForKids #SeaAnimals #KidsLearning #Shorts
-   tags: octopus facts, fun facts for kids, sea animals for kids, ocean animals, octopus for kids, counting to 8, preschool learning, kids science, kids shorts, WonderTales Kids
-   category_id: 27
+(none)
 
 ## On hold (Karishma, 2026-12-25: not happy with drawings, voice and stories; do NOT upload these unless she says so)
 1. path: videos/2026-12-22/WonderTales_Colours_with_Mo_the_Chameleon_EN.mp4
@@ -52,3 +45,4 @@ Never delete a videos/ folder that still has an item listed here.
 - 2026-12-23 19:00 IST: Build a House with Shapes! - https://www.youtube.com/watch?v=SOk_habnXMk
 - 2026-12-24 19:00 IST: Slow and Steady: Tortoise and Bunny - https://www.youtube.com/watch?v=3ifq86F1slA
 - 2026-12-25 19:00 IST: How Do Bees Make Honey? - https://www.youtube.com/watch?v=zidzD8re7Es
+- 2026-12-30 19:00 IST: Octopus Fun Facts! (30 s Short) - https://www.youtube.com/watch?v=gXL6jM6p7DI
