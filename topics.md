@@ -38,3 +38,6 @@
 
 ## 2026-12-29
 - Fun Fact Short (0:55): Octopus Fun Facts! (8 arms counted 1-8 with glowing arms; guess how many hearts: 3; octopus blood is blue; changes colour to hide on a rock, "Can you spot her?", peekaboo; arms can taste, "Mmm! Salty!"; silly ending: eight high fives for Finn who only has two fins; 2x2 recap cards) - bright coral reef, sand, seaweed, light rays, bubbles; new characters Opal the Octopus, Finn the little fish; voices hfc_female narrator, amy Opal, ryan pitched-up Finn; music seed 29, key 67, mood dreamy, BPM 92.
+
+## 2026-12-30
+- Rhyme (long, 2:17): Dina's Dino Dance! (movement rhyme kids do along: stomp with puddle splashes, clap ("my arms are tiny... tap, tap, tap"), tail wiggle (Zip: "I don't have a tail, so I'll wiggle my wings"), friendly roar that blows Zip into a twirl, spin and sit down dizzy, freeze game where the music really stops twice (Zip lands on Dina's head, "that tickles!"), silly ending: arms too short to touch her toes, Zip taps them for her; "Tiny arms, BIG dance!") - prehistoric fern valley with cliff waterfall, cycad palms, puddles; new characters Dina the Dinosaur, Zip the Dragonfly; voices hfc_female narrator, amy Dina, ryan pitched-up Zip; synthesized stomp/clap/whoosh SFX; music seed 30, key 63, mood march, BPM 104, lines on a half-bar grid.
