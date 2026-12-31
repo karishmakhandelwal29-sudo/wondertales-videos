@@ -39,6 +39,7 @@ Never delete a videos/ folder that still has an item listed here.
 - path: videos/2026-12-27/WonderTales_Guess_the_Baby_Animal_Short_EN.mp4 (learning Short "Guess the Baby Animal!")
 - path: videos/2026-12-28/WonderTales_Bunnys_Big_Snowman_Teamwork_Story_EN.mp4 (long story "Bunny's Big Snowman", category 1)
 - path: videos/2026-12-30/WonderTales_Dinas_Dino_Dance_Rhyme_EN.mp4 (long rhyme "Dina's Dino Dance!", category 1)
+- path: videos/2026-12-31/WonderTales_Counting_Train_Count_1_to_10_EN.mp4 (long learning "The Counting Train: Count 1 to 10!", category 27)
 
 ## Uploaded
 - 2026-12-22 16:00 IST: Waddle, Waddle, Little Pip - https://www.youtube.com/watch?v=rLXBIz21iG8
